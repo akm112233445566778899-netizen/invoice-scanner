@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ماسح الفواتير الذكي</title>
+<meta name="description" content="أداة تعمل في المتصفح لمسح الفواتير: تفحص جودة الصورة، تحسّنها تلقائياً عند الحاجة، ثم تستخرج اسم المورد والرقم الضريبي ورقم الفاتورة والتاريخ والمبالغ.">
+<meta name="theme-color" content="#0b5d63">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='20' height='26' rx='3' fill='%230b5d63'/%3E%3Cpath d='M10 10h12M10 15h12M10 20h7' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M3 16h26' stroke='%23e2553a' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+
+<header class="top band">
+  <div class="wrap top-in">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="3" width="20" height="26" rx="3"/><path d="M10 10h12M10 15h12M10 20h7"/><path class="beam" d="M3 16h26"/></svg>
+      <div>
+        <h1>ماسح الفواتير الذكي</h1>
+        <p>يفحص جودة الفاتورة، يحسّنها إذا احتاجت، ثم يقرأ بياناتها. كل المعالجة تتم على جهازك.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- الاستقبال -->
+  <section class="intake" aria-label="رفع الفواتير">
+    <label class="drop" id="drop" tabindex="0">
+      <input type="file" id="file" accept="image/*,application/pdf,.pdf" multiple hidden>
+      <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 6h20l10 10v40a2 2 0 0 1-2 2H18a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M38 6v10h10"/><path d="M32 46V26m-8 8 8-8 8 8"/></svg>
+      <strong>اسحب الفواتير هنا أو اضغط للاختيار</strong>
+      <span>صور (JPG, PNG, WEBP) أو PDF — يمكنك رفع أكثر من فاتورة</span>
+    </label>
+    <div class="side">
+      <button class="btn ghost" id="demo" type="button">جرّب بفاتورة تجريبية رديئة</button>
+      <div class="field">
+        <label for="mode">التحسين</label>
+        <select id="mode">
+          <option value="auto" selected>تلقائي حسب الجودة</option>
+          <option value="always">دائماً</option>
+          <option value="never">بدون تحسين</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="lang">لغة الفاتورة</label>
+        <select id="lang">
+          <option value="ara+eng" selected>عربي + إنجليزي</option>
+          <option value="ara">عربي</option>
+          <option value="eng">إنجليزي</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- مراحل العمل -->
+  <ol class="steps" id="steps" aria-label="مراحل المعالجة">
+    <li data-s="load"><i></i>الاستلام</li>
+    <li data-s="quality"><i></i>فحص الجودة</li>
+    <li data-s="enhance"><i></i>التحسين</li>
+    <li data-s="ocr"><i></i>القراءة</li>
+    <li data-s="extract"><i></i>الاستخراج</li>
+  </ol>
+  <div class="progress" aria-hidden="true"><span id="bar"></span></div>
+  <p class="status" id="status" role="status">ارفع فاتورة للبدء.</p>
+
+  <!-- لوحة الفاتورة الحالية -->
+  <section class="panel" id="panel" hidden>
+    <div class="viewer">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tabBefore" aria-selected="false" type="button">الأصلية</button>
+        <button role="tab" id="tabAfter" aria-selected="true" type="button">بعد التحسين</button>
+      </div>
+      <div class="stage" id="stage">
+        <canvas id="cvBefore" hidden></canvas>
+        <canvas id="cvAfter"></canvas>
+        <div class="scan" id="scan" hidden></div>
+      </div>
+      <p class="cap" id="cap"></p>
+    </div>
+
+    <div class="info">
+      <div class="card">
+        <div class="card-h">
+          <h2>تقرير الجودة</h2>
+          <span class="verdict" id="verdict"></span>
+        </div>
+        <div class="scores" id="scores"></div>
+        <div class="legend"><span><b class="k1"></b>قبل</span><span><b class="k2"></b>بعد التحسين</span></div>
+        <ul class="fixes" id="fixes"></ul>
+      </div>
+
+      <div class="card">
+        <div class="card-h">
+          <h2>البيانات المستخرجة</h2>
+          <span class="ocrconf" id="ocrconf"></span>
+        </div>
+        <form class="fields" id="fields" autocomplete="off"></form>
+        <p class="check" id="check"></p>
+        <details class="raw">
+          <summary>النص المقروء كاملاً</summary>
+          <pre id="raw"></pre>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- جدول كل الفواتير -->
+  <section class="results" id="results" hidden>
+    <div class="res-h">
+      <h2>الفواتير المعالجة</h2>
+      <div class="actions">
+        <button class="btn" id="csv" type="button">تنزيل Excel (CSV)</button>
+        <button class="btn ghost" id="json" type="button">تنزيل JSON</button>
+        <button class="btn ghost" id="copy" type="button">نسخ</button>
+        <button class="btn ghost danger" id="clear" type="button">مسح الكل</button>
+      </div>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>الملف</th><th>الجودة</th><th>المورد</th><th>الرقم الضريبي</th><th>رقم الفاتورة</th><th>التاريخ</th><th class="n">قبل الضريبة</th><th class="n">الضريبة</th><th class="n">الإجمالي</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="how" aria-label="كيف تعمل الأداة">
+    <h2>كيف تعمل</h2>
+    <div class="how-g">
+      <div><b>فحص الجودة</b><p>تقيس الأداة حدة الحروف، التباين، الإضاءة وتجانسها، الميلان، التشويش والدقة، وتعطي كل مقياس درجة من 100.</p></div>
+      <div><b>تحسين عند الحاجة فقط</b><p>الفاتورة الواضحة تُقرأ مباشرة. الرديئة تمر بالخطوات التي تحتاجها: تعديل الميلان، إزالة الظلال، توضيح الخط الباهت، إزالة التشويش، زيادة الحدة.</p></div>
+      <div><b>القراءة والاستخراج</b><p>قراءة ضوئية للعربي والإنجليزي، ثم استخراج الحقول والتحقق من أن المبلغ قبل الضريبة مع الضريبة يساوي الإجمالي.</p></div>
+    </div>
+    <p class="note">الخصوصية: الفواتير لا تُرفع لأي خادم. أول تشغيل يحمّل بيانات اللغة (بضعة ميغابايت) ثم تُحفظ في المتصفح.</p>
+  </section>
+</main>
+
+<footer class="foot wrap">مفتوح المصدر · Tesseract.js للقراءة الضوئية · PDF.js لملفات PDF</footer>
+
+<script src="assets/js/imaging.js"></script>
+<script src="assets/js/extract.js"></script>
+<script src="assets/js/sample.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>
